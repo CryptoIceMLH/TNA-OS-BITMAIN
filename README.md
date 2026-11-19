@@ -2,7 +2,7 @@
 
 ### The firmware your Antminer was supposed to ship with.
 
-**Version 0.11.0** · Antminer S19 series · Antminer S21 series compatible with all A113D Amlogic control baords.
+**Version 0.12.4** · Antminer S19 series · Antminer S21 series compatible with all A113D Amlogic control boards · Free, with a 2 % dev fee · [Changelog](../CHANGELOG.md)
 
 ---
 
@@ -12,7 +12,7 @@ own.**
 It rips out the stock software down to the metal and rebuilds the whole thing — our own Linux
 kernel, our own root filesystem built from source, the mining engine, the dashboard, the
 network stack, the safety system — into one fast, modern, self-hosted operating system. No
-cloud account. No phone-home. No leash. No Dev fees. It boots straight into a slick web control centre
+cloud account. No phone-home. No leash. It boots straight into a slick web control centre
 served **by the miner itself**, and it answers to nobody but you.
 
 One firmware. Every board. Total control.
@@ -74,10 +74,16 @@ then cuts the whole rail and locks out before anything cooks. A PID fan controll
 target temperature to the degree. Immersion-cooling mode for the tank builds. It's engineered to
 run **unattended, for months, and not care.** - NOTE: the thermal danger psu cut off is not availble in psu bypass mode. 
 
-**Bitcoin only — or it stops.**
-Point a pool at non-Bitcoin SHA-256 work and TNA-OS catches it, throttles every board to a safe
-100 MHz, and lights up a warning on the dashboard. Checked *per pool* with a debounce, so a decoy
-can't sneak past. Your hashpower mines what you told it to. Full stop. for more info read about <a href="https://github.com/CryptoIceMLH/TNA-OS-CANAAN/blob/main/shitcoin-detector-nbits.md" target="_blank">"nbits" here </a>
+**Built for Bitcoin.**
+Point a pool at non-Bitcoin SHA-256 work and TNA-OS catches it straight from the chain's own
+network difficulty. Checked *per pool*, so a decoy can't sneak past. Your miner keeps running
+at full speed, but while a shitcoin pool is connected the dev fee is 4 % instead of 2 %, and a
+small 😢 on the dashboard says why. Mine Bitcoin and you'll never see it. For more info read about <a href="https://github.com/CryptoIceMLH/TNA-OS-CANAAN/blob/main/shitcoin-detector-nbits.md" target="_blank">"nbits" here</a>.
+
+**Update in one click.**
+A newer release shows up on the System page; press **Install** and the miner downloads, checks
+and installs it, then reboots. Your settings, pools and WiFi stay put. The flasher is still there
+for first installs, recovery, and releases that change the kernel or base OS.
 
 **Wired or wireless — run your miners anywhere.**
 No Ethernet drop where the rig lives? Plug a **USB WiFi dongle** into the control board and TNA-OS
@@ -96,15 +102,15 @@ And the whole thing runs **100% local**
 Plug a board in and TNA-OS reads its EEPROM, identifies the model, configures the ASIC registers
 for that chip family, and starts mining. Same firmware, same dashboard, same API on every one:
 
-| Model | ASIC | Chips/board | Cores/chip | Boards | Status |
-|---|---|---|---|---|---|
-| Antminer S19 XP | BM1366 | 110 | 894 | 3 | Verified
-| Antminer S19K Pro | BM1366 | 77 | 894 | 3 | Verified
-| Antminer S19j Pro 104T | BM1362 | 126 | 672 | 3 | Verified
-| Antminer S21 | BM1368 | 108 | 1276 | 3 | Verified
-| Antminer S19 XP Hydro | BM1366 | 204 | 894 | 3 |  🧪 Pending Live Validation on hardware 
+| Model | ASIC | Chips/board | Cores/chip | Boards |
+|---|---|---|---|---|
+| Antminer S19 XP | BM1366 | 110 | 894 | 3 |
+| Antminer S19K Pro | BM1366 | 77 | 894 | 3 |
+| Antminer S19j Pro 104T | BM1362 | 126 | 672 | 3 |
+| Antminer S21 | BM1368 | 108 | 1276 | 3 |
+| Antminer S19 XP Hydro | BM1366 | 204 | 894 | 3 | 🧪 Pending Live Validation on hardware
 | Antminer T21 | BM1368 | 108 | 1276 | 3 | 🧪 Pending Live Validation on hardware
-| Antminer S21 Pro | BM1370 | 65 | 2040 | 3 | 🧪  Pending Live Validation on hardware
+| Antminer S21 Pro | BM1370 | 65 | 2040 | 3 |  Pending Live Validation on hardware
 | Antminer S21 XP | BM1370 | 91 | 2040 | 3 | 🧪 Pending Live Validation on hardware
 | Antminer S21+ Hydro | BM1370 | 95 | 2040 | 3 | 🧪 Pending Live Validation on hardware
 
@@ -118,20 +124,49 @@ families, and the per-board view is authoritative; the top-level numbers sum wha
 
 ---
 
-## Wired or wireless — your call 📶
+## Free, with a 2 % dev fee
 
-No Ethernet where your miners live? Plug a **USB WiFi dongle** into the control board and TNA-OS
-brings the miner online over **WiFi** — no cable required. Ethernet always wins when a cable is
-connected; otherwise the miner raises its own **`TNA-Setup`** hotspot with a captive setup page
-(connect from your phone and it pops up on its own), you enter your WiFi credentials, and it reboots,
-joins your network, and mines. Supported dongles (Realtek): **RTL8723DU · RTL8821CU · RTL8811CU ·
-RTL8822BU · RTL8812BU · RTL8812AU · RTL8811AU**.
+TNA-OS is free to install. In return, **2 % of mining goes to the TNA-OS developer**: the
+developer's pool takes part in the normal pool rotation with a 2 % share, and your pools share
+the other 98 % by your own quotas. Nothing else changes: your pools, quotas, failover and settings
+work exactly as before.
 
-A miner with **no network yet won't waste power** — it sits idle (dashboard and hotspot still
-reachable) until Ethernet or WiFi is online, then starts mining on its own.
+- **Always visible.** The Pools card on the dashboard shows "Dev fee 2 % → TNA-OS" with the
+  fee's live hashrate and share count, and the API reports the same (`devFeePct`,
+  `devFeeState`, `devFeeHashrate`, `devFeeShares`).
+- **Fixed.** The fee has no settings, cannot be changed or switched off, and is not one of
+  your 8 pool slots.
+- **Solo miners:** a block found during a dev-fee turn belongs to the developer's pool. That
+  is 2 % of your mining time, so 2 % of your block chances.
+- **One anonymous worker per miner.** Each miner shows on the developer's pool as its own
+  worker: `dfbm` + the firmware version without dots + a random 6-character ID (for example
+  `dfbm0120ab12cd` on 0.12.0). The ID is made once from random data (nothing from your
+  hardware, network or wallet) and is kept across network updates, so the developer can see how
+  many miners run TNA-OS and nothing about who owns them.
+- **Backup pool.** If the developer's main pool (ViaBTC) can't be reached, the fee switches to a
+  backup pool (Braiins) and goes back to the main pool once it is reachable again.
+- **Blocking it does not give the time back.** If neither of the developer's pools can be
+  reached, the dev-fee turns still happen and that work is lost, and the dashboard says
+  **"Dev Fee blocked. You are cheap!"**
+- **4 % while mining a shitcoin.** If any connected pool serves work that is not Bitcoin
+  mainnet, the dev fee is **4 %** of the whole machine instead of 2 %, for as long as that pool
+  is connected. The miner is not throttled. The dashboard shows a small
+  "😢 Shitcoin detected · dev fee 4 %" line above the hashrate chart, and `devFeePct` reports
+  `4`. It drops back to 2 % as soon as no connected pool serves non-Bitcoin work.
+
+### Shitcoin detector
+
+Every pool job carries `nbits`, the network difficulty of the chain being mined. It sits inside
+the hashed block header, so a pool cannot fake it without its own blocks being rejected.
+Bitcoin's network difficulty is far above every other SHA-256 chain (BCH, BSV, alts, testnet,
+signet). TNA-OS flags a pool once it sends **10 jobs in a row below 100 T** network
+difficulty; one Bitcoin-grade job clears the flag. Each pool is checked on its own, so a
+small-quota Bitcoin pool cannot hide a shitcoin pool. While a flagged pool is connected:
+- the dev fee is 4 % instead of 2 % (above),
+- the dashboard shows a small "😢 Shitcoin detected · dev fee 4 %" line above the hashrate
+  chart, and the OLED (if fitted) shows a shitcoin frame.
 
 ---
-
 
 # User Manual
 
@@ -170,13 +205,38 @@ Its strongly advisable to install TNA OS over the clean stock firmware found on 
 - TNA-OS **always uses DHCP** (static addressing isn't implemented yet). If you want a fixed
   address, set a **DHCP reservation** on your router against the miner's MAC.
 
+### 3 · Get it online (WiFi or wired)
+
+**Wired:** plug an Ethernet cable into the control board and the miner gets its address from
+your router. Skip the rest of this step.
+
+**WiFi:** with **no Ethernet cable** connected, plug a supported **USB WiFi dongle** into the
+control board (Realtek: **RTL8723DU · RTL8821CU · RTL8811CU · RTL8822BU · RTL8812BU · RTL8812AU ·
+RTL8811AU**) and the miner broadcasts its own setup network:
+1. Connect your phone or laptop to the **`TNA-Setup`** WiFi network (open, no password; give it
+   up to ~1 minute after boot).
+2. A pop up should open on mobile devices. On a PC open `http://192.168.4.1/`.
+3. Enter your home WiFi name and password (min 8 characters).
+4. The miner saves them and reboots onto your network. Done.
+
+**If your router isn't reachable at start-up** (for example after a power cut, when the miner boots
+faster than the router), the miner keeps your saved WiFi details and opens the `TNA-Setup` network
+as a fallback. Every 2 minutes it switches the setup network off for up to 30 seconds and tries your
+home network again; once it connects, it stays connected and the setup network stays off. It
+doesn't retry while a phone or laptop is connected to `TNA-Setup`, so you can still enter new
+details there (for example after changing your router password).
+
+A miner with **no network yet won't waste power** — it sits idle (dashboard and hotspot still
+reachable) until Ethernet or WiFi is online, then starts mining on its own. **Flashing always needs
+Ethernet.**
+
 ---
 
 ## Using the web interface
 
 The UI has three main pages: the **Dashboard** (live monitoring), **Settings** (all
-configuration), and **System** (power, reboot, live logs). Army and Solar pages appear for those
-features.
+configuration), and **System** (power, reboot, firmware updates, live logs). A Solar page appears
+for that feature. Every page also works on a phone (☰ menu, one-column cards).
 
 Every dashboard card lives on an **editable grid** — hit **✎ Edit layout** (top of the page),
 then drag a card by its header and resize it from the bottom-right corner. **↻ Reset** restores the default layout. Your arrangement is saved in that browser. Telemetry refreshes about once a second.
@@ -185,24 +245,32 @@ then drag a card by its header and resize it from the bottom-right corner. **↻
 
 ## The Dashboard (live monitoring)
 
-Two banners can take over the top of the page:
+Banners can appear at the top of the page:
 
 - **⚠ BDOC MODE ACTIVE** — shown whenever BDOC overclocking is on, stating the current reset
   temperature, so you can never forget that safety limits are relaxed.
-- **💩 SHITCOIN DETECTED** — a pool is feeding sub-100T (altcoin) work; every board has been
-  throttled to **100 MHz** to protect power. It names the offending pool. Point the miner back at a real BTC pool to clear it.
+- **No pool reachable. Mining stopped** — none of your pools has answered for 2 minutes, so the
+  boards are held in reset (see *When every pool is down* below). Clears on its own.
+- **Dev Fee blocked. You are cheap!** — neither of the developer's pools can be reached (see
+  *Free, with a 2 % dev fee*).
+- **Update available** — pops up once when a newer TNA-OS release is on the flasher, with a
+  button to the System page.
+
+A small **😢 Shitcoin detected · dev fee 4 %** line above the hashrate chart means a pool is
+serving non-Bitcoin work.
 
 Each card below is a tile you can move or resize.
 
 ### Hash Rate
-The headline number is your hashrate in **TH/s** — the **1-minute rolling average**, derived from real chip work (nonces × per-family work-per-nonce) over a 60-second window, so it reacts fast but stays smooth. **Expected** is the theoretical rating at your current frequency (chip cores × MHz): a reference, not a chip reading; a healthy miner usually beats it.
+The headline number is your hashrate in **TH/s** — the **1-minute rolling average**, derived from real chip work (nonces × per-family work-per-nonce) over a 60-second window, so it reacts fast but stays smooth. Below it, the measured **10-minute average**.
 
 ### Miner Status
-Live ring gauges, updated every second: **Freq** (MHz), **PSU** voltage (V), **Temp** (hottest board °C), **Fans** duty (labelled **Pump** in immersion mode), **ASICs** (enumerated chip count), and **Power** (W — hidden when you run a bypass PSU, since there's nothing to measure). Above the gauges: your target frequency, set voltage, and live Ethernet throughput (↓↑ kbps and cumulative MB). **BDOC** and **IMMERSION** badges light up here when active.
+Live ring gauges, updated every second: **Freq** (MHz), **PSU** voltage (V), **Temp** (hottest board °C), **Fans** duty (labelled **Pump** in immersion mode), **ASICs** (enumerated chip count), and **Power** (W — hidden when you run a bypass PSU, since there's nothing to measure). Above the gauges: your target frequency, set voltage, and live Ethernet throughput (↓↑ kbps and cumulative MB). **BDOC** and **IMMERSION** badges light up here when active. The **⬇** button downloads your tune as a `.txt` (frequency, voltage, fans, thresholds and the result — no pool or wallet details), handy for sharing.
 
 ### Pools
 A status badge per pool — green connected, amber disconnected, red dead — each showing its
-effective quota %.
+effective quota %. Under the badges a small line shows the dev fee: **"Dev fee 2 % → TNA-OS"**
+with its live hashrate and share count (4 % while a pool serves non-Bitcoin work).
 
 ### Shares
 **Accepted / Sent / Rejected** since the daemon started, plus a per-pool breakdown in multipool.
@@ -265,7 +333,6 @@ The **Settings** page holds all configuration. Most controls **stage** together 
 - **Custom presets** — save the current frequency + voltage pair under a name and recall it in one   click later. Presets are **scoped per chip family** and persisted on the miner. *Load* only fills  the form — press the top **Save** to apply; **Delete** removes one.
 - **PSU** — tell the firmware which supply is fitted, then Save and reboot:
   - **Stock APW (APW12 / APW17) — auto-detect** — Bitmain's PSU; the firmware controls voltage and     on/off over I²C. The APW17 reports real wattage; the APW12's power is modelled.  - **HP common-slot — PIC (HSTNS-PL11 / DPS-1200FB)** — our telemetry PSU; on/off via the EN line,   with live V / A / W / temp / fan. (Output voltage is set by the EN line — fine trim over I²C is a bench-calibration item, so voltage changes are a no-op on HP today.)
-  - **HP common-slot — PMBus (DPS-750RB)** — standard PMBus telemetry.
   - **Bypass — plain 12 V PSU (no control, no data)** — you feed your own DC supply; no start/stop, no telemetry. A **PSU Voltage (V)** field (10–16 V) appears so the UI can *estimate* power draw — the firmware never sets voltage in bypass.
 
 ### 🔥 BDOC — expert overclocking (Pro level)
@@ -297,6 +364,16 @@ Plus **Enable Extranonce Subscribe** (V1/auto — the pool pushes fresh work wit
 
 **When a pool goes down.** In **multipool**, the dead pool's quota is **redistributed to the
 survivors** automatically after a 60-second grace period — each pool's card shows its *effective* quota next to its *configured* one so you can watch it happen. In **fallback**, the miner moves to the backup and returns to the primary when it recovers. (A worker the pool doesn't recognise shows up as rejects — that's an account/worker-name issue with the pool, not the miner.)
+
+**When every pool is down: mining stops.** If none of your pools has been reachable for 2 minutes
+(for example the internet or WiFi dropped), the miner stops hashing: every board is held in reset,
+so power drops to idle, and the dashboard shows "No pool reachable. Mining stopped". The PSU rail
+stays on and the pools keep retrying every 30 s; the moment one connects again, the boards are
+re-enabled and mining resumes at your settings. The dev pool does not count here: if only the dev
+pool is unreachable you keep mining (its 2 % slice is lost).
+
+New installs come with a Braiins pool (`stratum.braiins.com:3333`) filled in as a placeholder —
+**put your own pool and worker in before you mine.**
 
 ---
 
@@ -340,7 +417,7 @@ Live, each board shows its zone (WARN / HOT / DANGER) as it crosses each step. *
   Its sub-config (pump channel + duty, radiator channel, temp offset) has its own **Save immersion config** button.
 - **Ignore Temp Sensor Fault** — keep hashing through TMP75 I²C errors. Use **only** if the board genuinely has no sensors (e.g. an S21 XP); with a real probe, a fault means a real cooling problem.
 
-**Difficulty (Advanced/Pro)** — **Initial Suggested Stratum Difficulty** (default 1000; the pool has final say), plus **Job Interval** (default 20 ms), **VR-Frequency** (version-rolling rate, with the resulting wrap-around time shown live), and **Proxy Miner Difficulty** (default 10000, used only when TNA-OS acts as a stratum proxy — see Army). Leave these alone unless you know why you're changing them.
+**Difficulty (Advanced/Pro)** — **Initial Suggested Stratum Difficulty** (default 1000; the pool has final say), plus **Job Interval** (default 20 ms), **VR-Frequency** (version-rolling rate, with the resulting wrap-around time shown live). Leave these alone unless you know why you're changing them.
 
 **Network** — **Hostname** (shown in the header, in pool worker reports, and on your router's device
 list; reboot to apply). The card shows your **live connection at a glance — Ethernet, WiFi (with the
@@ -369,7 +446,14 @@ stays reachable for setup). Remember: **flashing always needs Ethernet** (see *F
 > resolver** when a lease carries no DNS server, so pools entered by hostname keep working even on
 > networks that don't hand out DNS.
 
-**Display & lights** — OLED and status-LED behaviour are managed by the firmware and are **not exposed on the settings page** in this build.
+Your WiFi details are never deleted when the network can't be joined; see
+*3 · Get it online* for how the miner retries.
+
+**Display & Find Me** (the **Settings** entry in the menu)
+- **Display (OLED)** — screen on/off. **Screen off is night mode:** it is saved, survives reboots
+  and skips the boot splash. (Only some A113D control boards carry the small OLED.)
+- **Find Me** — blinks the status LED (and flashes the OLED, if fitted) for 60 s so you can spot
+  this miner on a shelf. Works with the screen off.
 
 ---
 
@@ -390,6 +474,18 @@ Three escalating recovery actions — pick the smallest one that fixes the probl
 - **Power-Cycle PSU** (~5 s off) — a hard PSU off-then-on; the control board stays up, only the chips lose power and re-init. Disabled on a bypass PSU (no EN control). Confirms first.
 - **Reboot Control Board** (~60–90 s) — a full kernel reboot; everything cold, fans respool. Last resort. Confirms first.
 - **Uninstall TNA-OS** — restore the miner to stock Bitmain firmware. Runs locally on the miner (no PC needed), **double-confirmed** — the second step makes you type `RESTORE`. Destructive and irreversible from here (you'd re-flash to get TNA-OS back).
+
+**Firmware updates** — shows the version you run and whether a newer TNA-OS Bitmain release is on
+the TNA web flasher, with its notes. **Check for updates** checks now (the page also checks every
+6 hours while open, from your browser). When a newer version appears, the dashboard pops it up once.
+
+**Install** (next to each newer release) — updates the miner over the network, no flasher needed.
+The miner downloads the release from the TNA flasher itself, checks it (checksums, newer version,
+same kernel and base OS), stops hashing, installs the new miner program and web UI, and reboots;
+the card shows the progress. Your settings, pools, WiFi and SSH keys are kept. **Don't power the
+miner off while it says Installing** — a power cut during the short write means re-flashing with the
+flasher. Only free releases install this way, and a release that changes the kernel or base OS is
+refused with a message to use the flasher instead.
 
 The overview strip shows the model + ASIC, firmware version, daemon uptime, IP, MAC, last boot reason, the **power state** (Idle vs Running), and the real **PSU rail** (EN) state — which can be ON even while mining is Idle.
 
@@ -446,7 +542,10 @@ The access model is deliberate and simple:
 | Low hashrate right after Power ON | Normal — voltage and frequency ramp up from a safe floor over the first minutes. |
 | Shares getting rejected | Usually a pool account / worker-name issue — double-check your worker with the pool. |
 | A board shows a ⚠ | Its temperature sensor stopped responding; check I²C wiring. Firmware uses the last good reading. |
-| Miner throttled to 100 MHz | Shitcoin protection — a pool served non-Bitcoin work. Point it back at a Bitcoin pool. |
+| Dev fee shows 4 % / "Shitcoin detected" | A connected pool is serving non-Bitcoin work. Point it at a Bitcoin pool and the fee returns to 2 %. |
+| "No pool reachable. Mining stopped" | None of your pools answered for 2 minutes (internet/WiFi down or wrong pool details). Mining resumes on its own once one connects. |
+| Update says it needs the flasher | That release changes the kernel or base OS, which can't be written over the network. Flash it with the [TNA Flasher](https://lnbits.molonlabe.holdings/tnaflasher/public). |
+| Miner won't come back after an update | Re-flash with the TNA Flasher. This only happens if the write was interrupted, e.g. a power cut. |
 | Rig cut power and locked out | The Danger threshold tripped. Let it cool, fix airflow, then press Power ON. |
 | Flash fails on an old build | Some miners carrying stale on-board data need a factory reset to stock first, then flash TNA-OS. |
 | WiFi hotspot (`TNA-Setup`) doesn't appear | Use a supported Realtek dongle, boot with **no Ethernet cable**, and give it ~1 min. Flashing itself must always be done over Ethernet. |
@@ -459,8 +558,6 @@ The access model is deliberate and simple:
 TNA-OS is under active development. Everything above is **shipping and working today, except the items tagged 🧪**. Still cooking:
 
 - **🧪 Per-chip tuning** — the editor is in the UI but its write path isn't implemented on hardware yet; global frequency plus per-board override is the proven path.
-- **🧪 Army / clustering** — TNA-OS units can team up on your LAN: a **General** aggregates shares from  **Soldier** units and ESP devices (and proxies plain Bitmain miners), while Soldiers hash locally and
-  submit upstream. Functional over wired Ethernet, still maturing.
 - **🧪 Solar integration** — mine straight from your solar/battery setup, with PV, battery and charger   telemetry (VE.Direct or Modbus-TCP) built into the dashboard. The plumbing is in; live polling is   still being wired up.
 - **🧪 Heat capture** — put your miner's waste heat to work (space and water heating), with exhaust and loop-temperature monitoring and a savings estimate. Early days.
 
