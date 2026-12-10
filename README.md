@@ -2,7 +2,7 @@
 
 ### The firmware your Antminer was supposed to ship with.
 
-**Version 0.12.4** · Antminer S19 series · Antminer S21 series compatible with all A113D Amlogic control boards · Free, with a 2 % dev fee · [Changelog](../CHANGELOG.md)
+**Version 0.12.23** · Antminer S19 series · Antminer S21 series compatible with all A113D Amlogic control boards · Free, with a 2 % dev fee · [Changelog](../CHANGELOG.md)
 
 ---
 
@@ -44,7 +44,8 @@ dashboard sums whatever is fitted. Detected and handled automatically.
 
 **Sub-second telemetry. Watch every board breathe.**
 Live hashrate smoothed across 1-minute, 10-minute, hourly and daily windows. Per-board
-temperatures, and per-chip die temps on the families that carry a sensor. Real fan tachometers,
+temperatures, per-chip hashrate and HW errors for every chip, and per-chip die temps on the S21 /
+T21 (the only family with an on-die sensor). Real fan tachometers,
 edge-counted. Power draw and efficiency in W/TH. Share counts per pool. All refreshed **every
 second** and drawn straight onto built-in history charts. No external logger. No spreadsheet.
 Just open a browser and *see everything.*
@@ -108,19 +109,19 @@ for that chip family, and starts mining. Same firmware, same dashboard, same API
 | Antminer S19K Pro | BM1366 | 77 | 894 | 3 |
 | Antminer S19j Pro 104T | BM1362 | 126 | 672 | 3 |
 | Antminer S21 | BM1368 | 108 | 1276 | 3 |
-| Antminer S19 XP Hydro | BM1366 | 204 | 894 | 3 | 🧪 Pending Live Validation on hardware
-| Antminer T21 | BM1368 | 108 | 1276 | 3 | 🧪 Pending Live Validation on hardware
-| Antminer S21 Pro | BM1370 | 65 | 2040 | 3 |  Pending Live Validation on hardware
+| Antminer S21 Pro | BM1370 | 65 | 2040 | 3 |
 | Antminer S21 XP | BM1370 | 91 | 2040 | 3 | 🧪 Pending Live Validation on hardware
-| Antminer S21+ Hydro | BM1370 | 95 | 2040 | 3 | 🧪 Pending Live Validation on hardware
 
 **Mixed-chip (hybrid) rigs are supported** — a single miner may carry boards of different
 families, and the per-board view is authoritative; the top-level numbers sum whatever is fitted.
 
+> **Hydro models are not supported.** The S19 XP Hydro and S21+ Hydro are different animals: a
+> different control board, a different APW power supply and higher board voltages. Support is on
+> hold until we have one on the bench — don't flash TNA-OS on a Hydro.
+
 > **One requirement:** TNA-OS runs on the **Amlogic A113D control board** (the AArch64 quad-A53
-> board fitted to the models above). Units built on a *different* control board — some Hydro
-> variants ship a Xilinx-based board — cannot run TNA-OS regardless of their chip family. Check
-> your control board, not just the model name.
+> board fitted to the models above). Units built on a *different* control board cannot run
+> TNA-OS regardless of their chip family. Check your control board, not just the model name.
 
 ---
 
@@ -292,19 +293,24 @@ The per-board and per-chip view, the PSU panel with **Power ON / OFF**, and the 
 
 ## The Hardware Schematic (per-board & per-chip)
 
-Each active hashboard is drawn as a grid of chips, with a header showing `chips × ASIC`, the board frequency, its voltage, and its TH/s.
+Each hashboard is drawn as a grid of chips — one box per chip, however many the board has — with a header showing `chips × ASIC`, the board frequency, its voltage, and its TH/s. The text in each box scales to the box, so boards with many small chips stay readable. An **empty slot is grey**; a board that is there but failed to come up (including one whose EEPROM answers but whose chain finds 0 chips) is **red**.
 
-**Chip display dropdown** (per board) — *"Pick what every chip on this hashboard shows. Click an individual chip to override just that one."* The options:
+**Chip display dropdown** (per board, default **Hashrate**) — pick what every chip on that board shows. The colours follow the view you picked, so a chip is only flagged for what you are looking at:
 
-| Option | What each chip cell shows |
-|---|---|
-| **Health** | Colour only — **green** = the chip enumerated and is part of the chain, **grey** = a slot that didn't come up. (No number; health-by-hashrate colouring is coded but dormant until per-chip nonce attribution lands.) |
-| **Hashrate** | Shows `--` for now — 🧪
-| **Temp °C** | The **real per-chip die temperature**, 🧪 where that chip reports one; `--` until the first sample or on families without a per-chip sensor. |
-| **Freq MHz** | The **board's** operating frequency, shown on every chip (there's no per-chip write path, so all chips read the same value). |
-| **Chip ID** | The chip's index on the board. |
+| Option | What each chip box shows | Colour |
+|---|---|---|
+| **Health** | Colour only | Hashrate colours (below) |
+| **Hashrate** | The chip's GH/s over the last minute | **green** = at least half the board's per-chip average · **amber** = below that · **red** only after **5 minutes** without a single nonce |
+| **Temp °C** | The chip's die temperature — **S21 / T21 (BM1368) only**; other families have no on-die sensor | green < 85 °C · amber ≥ 85 °C · red ≥ 100 °C · neutral where there is no sensor |
+| **Freq MHz** | The **board's** frequency on every chip (there's no per-chip clock) | neutral |
+| **HW errors** | The chip's hardware-error count since the boards came up | amber when a chip has well above the board's average, never red |
+| **Chip ID** | The chip's position on the chain (0 = first) | neutral |
 
-Click any single chip to cycle just that one through the metrics; changing the board dropdownresets all the per-chip overrides on that board.
+Every nonce is credited to the chip that actually found it, on every supported family and chip count, so the per-chip numbers are real. Over one minute a healthy chip's count still jumps around — that's normal luck, which is why the colours look at a rolling minute and only go red after five silent minutes.
+
+**Click any chip** for its pop-up: voltage domain, frequency, die temperature (or *no on-die sensor*), the board's sensor temps, its hashrate over the last minute and % of the board average, nonces in the last minute, **last nonce … ago** once it has been quiet for a minute, and HW errors since start. The pop-up stays live while open.
+
+**ASIC Hot / Avg** in the board header shows the hottest and average die temperature on S21 / T21; other boards read *no on-die sensor* and rely on the board sensors.
 
 **Per-board controls** — each *stages* your edit; nothing hits hardware until you press **✓ Apply**on that card (**Cancel** discards):
 
@@ -319,6 +325,21 @@ a board whose TMP75 sensor stopped responding (firmware falls back to the last g
 - **Power ON** energises the PSU rail, confirms output is live, then enumerates the boards and starts mining (~15 s).
 - **Power OFF** stops mining, holds the boards in reset and cuts the main rail. It stays available for any non-bypass PSU so you can cut a rail that's still live even while the miner shows idle.
 - On an HP PSU the panel also streams live V / A / W / temperature / fan and offers a fan-target  and peak-reset — the HP PIC only reports once the rail is enabled, so it reads **STBY** in standby.
+- With the **TNA Switch** enabled, Power ON / OFF here are locked — the rotary owns power (next section).
+
+---
+
+## TNA Switch (optional accessory)
+
+A small plug-in control box (PCF8574 on the control board's I²C bus, address 0x20) with a **rotary OFF / P1 / P2 / P3** and four toggles, so you can run the miner from a knob on the shelf instead of a browser. The miner only reads it; it never writes to it.
+
+- **Turn it on** on the **Heat** page: enable it and set the three presets (frequency, and voltage when the miner controls the PSU). Enabling is refused when no switch is plugged in.
+- **OFF** = rail off. **P1 / P2 / P3** = rail on at that preset. A new position acts once the knob has been steady for **1 second**, so sweeping past a position does nothing.
+- **Voltage presets** only apply with a stock APW in auto mode. On an HP or bypass PSU the presets set frequency only.
+- **The switch wins over the UI and API.** While it's enabled, Power ON / OFF, Power-Cycle, per-board frequency and the frequency / voltage settings are locked. Disable the switch on the Heat page to take control back.
+- **Safety wins over the switch.** The thermal ladder and the Danger rail cut work exactly as always.
+- **Switch lost:** if the switch stops answering for **30 seconds** while enabled, the miner cuts the rail and latches a fault (shown on the dashboard). It stays off until you disable the switch on the Heat page.
+- The schematic shows a switch card with the live knob position and **IN CONTROL** while it owns the miner.
 
 ---
 
@@ -332,7 +353,8 @@ The **Settings** page holds all configuration. Most controls **stage** together 
 - **Core Voltage (mV)** — the PSU output delivered to every board, in millivolts (e.g. **13300** =  13.3 V). **It must match the factory profile for your chosen frequency** — too low starves the  chips, too high can damage them. Only change it if you know the V/F table.
 - **Custom presets** — save the current frequency + voltage pair under a name and recall it in one   click later. Presets are **scoped per chip family** and persisted on the miner. *Load* only fills  the form — press the top **Save** to apply; **Delete** removes one.
 - **PSU** — tell the firmware which supply is fitted, then Save and reboot:
-  - **Stock APW (APW12 / APW17) — auto-detect** — Bitmain's PSU; the firmware controls voltage and     on/off over I²C. The APW17 reports real wattage; the APW12's power is modelled.  - **HP common-slot — PIC (HSTNS-PL11 / DPS-1200FB)** — our telemetry PSU; on/off via the EN line,   with live V / A / W / temp / fan. (Output voltage is set by the EN line — fine trim over I²C is a bench-calibration item, so voltage changes are a no-op on HP today.)
+  - **Stock APW (APW12 / APW17) — auto-detect** — Bitmain's PSU; the firmware controls voltage and     on/off over I²C. The APW17 reports real wattage; the APW12's power is modelled.
+  - **HP common-slot — PIC (HSTNS-PL11 / DPS-1200FB)** — our telemetry PSU; on/off via the EN line,   with live V / A / W / temp / fan. (Output voltage is set by the EN line — fine trim over I²C is a bench-calibration item, so voltage changes are a no-op on HP today.)
   - **Bypass — plain 12 V PSU (no control, no data)** — you feed your own DC supply; no start/stop, no telemetry. A **PSU Voltage (V)** field (10–16 V) appears so the UI can *estimate* power draw — the firmware never sets voltage in bypass.
 
 ### 🔥 BDOC — expert overclocking (Pro level)
@@ -382,7 +404,7 @@ New installs come with a Braiins pool (`stratum.braiins.com:3333`) filled in as 
 **Fan Controller** runs in one of two modes:
 
 - **Manual** — two duty sliders, because the boards have two PWM banks: **Fans 1‑2** (PWM channel 0)   and **Fans 3‑4** (PWM channel 1). Below **40 %** you get a ⚠ *Danger* badge (usually too little airflow for normal mining); at **100 %** a *MAX* badge (no headroom left for the thermal ladder to push harder). In immersion mode these become **Pump** and **Rad Fan**. 
-- **PID (Auto)** — set a **Target Temp** (°C, 30–80) and the controller holds the *hottest* board at that temperature by varying fan duty. The **P / I / D** gains (Advanced+) come pre-tuned; only touch them if you see fans hunting (oscillating) or responding slowly — **P** = how hard fans react, **I** = corrects long-term drift, **D** = damps rapid swings.
+- **PID (Auto)** — set a **Target Temp** (°C, 30–80) and the controller holds the *hottest* board at that temperature by varying fan duty. While the miner is idle (rail off) the fans sit at 20 %. Saving settings in auto mode doesn't make the fans jump to the manual slider value. The **P / I / D** gains (Advanced+) come pre-tuned; only touch them if you see fans hunting (oscillating) or responding slowly — **P** = how hard fans react, **I** = corrects long-term drift, **D** = damps rapid swings.
 - **Invert Fan Polarity** (Pro) — flip this if a fan runs backwards (0 % spins fast, 100 % slow); some non-Bitmain fans need it.
 
 ---
@@ -560,6 +582,7 @@ TNA-OS is under active development. Everything above is **shipping and working t
 - **🧪 Per-chip tuning** — the editor is in the UI but its write path isn't implemented on hardware yet; global frequency plus per-board override is the proven path.
 - **🧪 Solar integration** — mine straight from your solar/battery setup, with PV, battery and charger   telemetry (VE.Direct or Modbus-TCP) built into the dashboard. The plumbing is in; live polling is   still being wired up.
 - **🧪 Heat capture** — put your miner's waste heat to work (space and water heating), with exhaust and loop-temperature monitoring and a savings estimate. Early days.
+- **Hydro models** — the S19 XP Hydro and S21+ Hydro are on hold until we have one to test (different control board, PSU and board voltages).
 
 The 🧪 features are improving fast — treat them as experimental.
 
