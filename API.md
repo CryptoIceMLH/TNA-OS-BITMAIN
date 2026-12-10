@@ -1,6 +1,6 @@
 # TNA-OS-Bitmain — HTTP API Reference
 
-**Firmware:** v0.12.4 · **Updated:** 2026-11-19 · **Applies to:** Antminer S19 / S21 series (all A113D Amlogic control boards)
+**Firmware:** v0.12.23 · **Updated:** 2026-12-10 · **Applies to:** Antminer S19 / S21 series (all A113D Amlogic control boards)
 
 REST/JSON API for **every Bitmain board running TNA-OS**. This is the integration contract
 for building monitoring dashboards, control panels, fleet managers, and automation against a
@@ -22,14 +22,13 @@ detected at runtime.
 | Antminer S19K Pro | BM1366 | 77 | 894 | 3 | Validated |
 | Antminer S19j Pro 104T | BM1362 | 126 | 672 | 3 | Validated |
 | Antminer S21 | BM1368 | 108 | 1276 | 3 | Validated |
-| Antminer S19 XP Hydro | BM1366 | 204 | 894 | 3 | 🧪 Pending live validation |
-| Antminer T21 | BM1368 | 108 | 1276 | 3 | 🧪 Pending live validation |
-| Antminer S21 Pro | BM1370 | 65 | 2040 | 3 | 🧪 Pending live validation |
+| Antminer S21 Pro | BM1370 | 65 | 2040 | 3 | Validated |
 | Antminer S21 XP | BM1370 | 91 | 2040 | 3 | 🧪 Pending live validation |
-| Antminer S21+ Hydro | BM1370 | 95 | 2040 | 3 | 🧪 Pending live validation |
 
 **🧪 = the chip family is implemented and auto-detected, but not yet confirmed hashing on that exact
-model's hardware.** Other S19j Pro variants (96T, 100T) are auto-detected from the hashboard EEPROM
+model's hardware.** **Hydro models (S19 XP Hydro, S21+ Hydro) are not supported** — they use a
+different control board, a different APW power supply and higher board voltages. Support is on
+hold until we have one to test. Other S19j Pro variants (96T, 100T) are auto-detected from the hashboard EEPROM
 and fall back to live chip enumeration. The API surface is identical regardless of status.
 
 Where hardware genuinely differs, the **fields** differ — not the endpoints. Fields that don't
@@ -180,6 +179,9 @@ Returns one large JSON object. The fields apps typically use:
 "minerModel": "TNA-OS Hybrid",   // alias of deviceModel
 "asicCount": 346,                // total chips across active boards; 0 while idle
 "smallCoreCount": 281352,        // Σ chips × cores/chip
+"expectedHashrate": 296800.0,     // GH/s (v0.12.5) — Σ over ACTIVE boards of that board's live
+                                 //   MHz × chips × cores/chip / 1000 (Bitmain's stock "ideal"
+                                 //   figure; correct on mixed-chip rigs). Same field as Canaan.
 "version": "0.12.0",             // firmware version
 "hostname": "TNA-Miner",
 "hostip": "192.168.1.100",
@@ -287,12 +289,14 @@ only answers once the rail is ENABLED; in standby `hpStatus` is `"standby"` and 
                                  //   PATCHing it is a legacy alias for that threshold
 "cpuTemp": 35.0                  // control-board SoC
 ```
-Per-board `temp1` / `temp2` (TMP75/TMP1075) and per-chip `chipTemps` are in `boards[]`.
+Per-board `temp1` / `temp2` (TMP75/TMP1075) and per-chip `chipTemps` (BM1368 only) are in
+`boards[]`.
 
 #### Fans
 ```jsonc
-"fanspeed": 20,                  // current duty %
-"manualFanSpeed": 20,            // your saved manual setting (re-applied every 10 s in manual)
+"fanspeed": 20,                  // current duty % (auto mode while idle: 20 %)
+"manualFanSpeed": 20,            // your saved manual setting (re-applied every 10 s in manual;
+                                 //   in auto it is only stored, the fans don't jump)
 "autofanspeed": 1,               // 1 = PID auto-fan, 0 = manual
 "fanRpm": [2456, 2496, 2556, 2536],  // per-fan RPM (4 fans)
 "fanDuty": [20, 20],             // per-PWM-channel duty %
@@ -391,8 +395,9 @@ work distribution.
 > `stratumUser`, `fallbackStratumURL`, `fallbackStratumPort`, `fallbackStratumUser`.
 
 #### Per-board / per-chip — `boards[]`
-Always **three entries** (slots 0–2), one per hashboard connector; an empty slot reads
-`state: "empty"`.
+Always **three entries** (slots 0–2), one per hashboard connector. `state: "empty"` = no board
+in the slot; `"failed"` = a board is there but did not come up (including a board whose EEPROM
+answers but whose chain returns 0 chips). The UI draws empty slots grey and failed ones red.
 
 ```jsonc
 {
@@ -415,13 +420,28 @@ Always **three entries** (slots 0–2), one per hashboard connector; an empty sl
   "thermalZone": "normal",       // "normal" | "warn" | "hot" | "danger"
   "sensorFault": false,
   "faultReason": null,           // string when state == "failed", else null
-  "chipNonces30s": [4, 5, 3, …], // per-chip nonce counts (length = chips)
+  "chipNonces30s": [4, 5, 3, …], // per-chip nonce counts, last 30 s (length = chips)
   "chipNonceWindowSecs": 30,
-  "chipTemps": [0.0, 0.0, …],    // per-chip die °C; 0 where the family has no per-chip
-                                 //   sensor (e.g. BM1366)
+  "chipNonces60s": [9, 11, 7, …],// per-chip nonce counts, rolling last 1 minute
+  "chipSilentSecs": [0, 0, 30, …],// s since each chip's last nonce (30 s granularity)
+  "chipHashrateGhs": [52.1, …],  // GH/s per chip = board hashrate × the chip's share of
+                                 //   the last minute's nonces
+  "chipHwErrors": [0, 2, 0, …],  // cumulative HW errors per chip since boards came up
+  "chipTempsSupported": false,   // true only on BM1368 (S21 / T21)
+  "chipTemps": [0.0, 0.0, …],    // per-chip die °C — BM1368 only; all 0 elsewhere
   "chipTempWindowSecs": 5
 }
 ```
+
+**Per-chip arrays** are indexed by chip position on the chain (0 = first chip), length `chips`.
+Each nonce is credited to the chip that found it: on BM1366 / BM1368 / BM1370 by the nonce
+range each chip was given at init (works for any chip count), on BM1362 by the chip address in
+the nonce.
+
+**Per-chip die temperature exists only on BM1368 (S21 / T21).** BM1362 (S19j Pro), BM1366
+(S19 XP, S19K Pro) and BM1370 (S21 Pro / XP) have no readable on-die sensor:
+`chipTempsSupported` is `false` and `chipTemps` reads `0`. Board temps `temp1` / `temp2` are
+always real.
 
 #### History — `history` object
 The same series as `GET /api/history/data` (§2.4).
@@ -432,6 +452,7 @@ The same series as `GET /api/history/data` (§2.4).
 | `locateActive` / `locateSecondsLeft` | Find Me running / seconds left (§3.12) |
 | `oledEnabled` / `oledBrightness` | Display on/off (off = night mode, saved) / contrast 0–255 |
 | `stratum_keep` | `1`/`0` TCP keepalive on pool sockets — see Appendix A |
+| `tnaSwitch` | TNA Switch accessory state — same object as `GET /api/switch` (§3.14) |
 
 Other top-level objects: `thermalThresholds`, `immersionConfig`, `solar`, `army` — see
 **Appendix A**.
@@ -540,6 +561,9 @@ curl -X PATCH http://<miner-ip>/api/system \
 
 > **Verify writes** by re-reading `GET /api/system/info`.
 
+> **TNA Switch enabled:** `frequency` and `coreVoltage` are ignored (the switch owns them); every
+> other field in the same PATCH still applies. See §3.14.
+
 ### 3.2 Configuring pools (V1 + V2)
 Send the **full** pool list in one `PATCH`. Up to 8 pools; mix V1 and V2 freely.
 
@@ -617,6 +641,7 @@ curl -X POST http://<miner-ip>/api/board/0/enable \
 curl -X POST http://<miner-ip>/api/board/0/frequency \
   -H "Content-Type: application/json" -d '{"override": true, "mhz": 500}'
 ```
+The per-board frequency override is refused while the TNA Switch is enabled (§3.14).
 
 ### 3.6 Power ON / OFF — `POST /api/power/on`, `POST /api/power/off`, `GET /api/power/state`
 Energise or cut the PSU rail while the control board, UI, network and telemetry stay up.
@@ -635,12 +660,16 @@ curl http://<miner-ip>/api/power/state
   even while the miner shows idle.
 - **"No IP, no mining":** the miner stays idle until it has a real uplink IP (Ethernet lease or
   joined WiFi; the setup hotspot doesn't count), then starts on its own.
+- **TNA Switch enabled:** Power ON / OFF return
+  `{"ok":false,"err":"Locked by TNA Switch — disable the switch on the Heat page first"}` — the
+  rotary owns power (§3.14).
 
 ### 3.7 `POST /api/system/restart` · `/reboot` · `/power-cycle` · `/uninstall`
 - **`restart`** — restarts the mining daemon only (~30 s); Linux, fans, network and UI stay up.
 - **`reboot`** — full kernel reboot (~60–90 s). Required for boot-time settings (`autoPowerOn`,
   `psuKind`, `hostname`).
-- **`power-cycle`** — hard PSU off-then-on (~5 s). No-op with `psuBypass`.
+- **`power-cycle`** — hard PSU off-then-on (~5 s). No-op with `psuBypass`. Refused while the TNA
+  Switch is enabled.
 - **`uninstall`** — **destructive.** Restores stock Bitmain firmware and reboots.
 
 ### 3.8 `POST /api/system/ping`
@@ -730,6 +759,72 @@ Response: `{"ok":true,"locateActive":true,"locateSeconds":60}`.
 `GET /api/system/info` shows `locateActive` and `locateSecondsLeft`. (Antminers have no buzzer, so
 there is no sound.)
 
+
+### 3.13 Peripheral scan — `GET /api/i2c/scan` (v0.12.5)
+
+Read-probes every 7-bit address (0x08–0x77) on I²C buses 0–2 — the same as `i2cdetect -r`: a
+1-byte read, **no writes to any device**. Used by the Heat page's *Peripherals — I²C scan* card.
+```json
+{ "ok": true, "buses": [
+  { "bus": 0, "devices": [ { "addr": "0x50", "hint": "Hashboard EEPROM (slot = addr − 0x50)" },
+                          { "addr": "0x70", "hint": "Hashboard sensor mux (S21 Pro gen)" } ] },
+  { "bus": 1, "devices": [] },
+  { "bus": 2, "devices": [ { "addr": "0x3C", "hint": "OLED display" } ] } ] }
+```
+Known labels: 0x20 TNA Switch (PCF8574), bus 0 0x50–0x52 hashboard EEPROM, 0x70–0x72 S21 Pro
+sensor mux, 0x48–0x4F temp sensors; bus 1 0x10 APW PSU, 0x58/0x5F HP PSU PIC, 0x57/0x50 HP EEPROM;
+bus 2 0x3C OLED, 0x4C control-board temp sensor. Anything else reads `"unknown"`.
+
+### 3.14 TNA Switch — `GET /api/switch`, `POST /api/switch`
+The TNA Switch is an optional plug-in accessory (PCF8574 at I²C 0x20, bus 1): a rotary
+**OFF / P1 / P2 / P3** plus four toggles. The miner only reads it (every 200 ms); a new knob
+position acts after it has been steady for 1 s.
+
+```bash
+curl http://<miner-ip>/api/switch
+```
+```jsonc
+{
+  "present": true,               // module answers at 0x20
+  "raw": "0xFE",                 // last raw port byte (null when absent)
+  "knob": "preset1",             // live: "off" | "preset1" | "preset2" | "preset3" |
+                                 //   "between" | "invalid"
+  "settled": "preset1",          // position the miner last acted on (after the 1 s settle)
+  "toggles": [false, false, false, false],
+  "enabled": true,               // switch control on (saved)
+  "fault": false,                // latched "switch lost" fault (see below)
+  "lostSecs": 0,                 // s the module has been silent while enabled
+  "voltagePresets": true,        // presets also set voltage — only with psuKind "auto"
+                                 //   and no bypass; otherwise they set frequency only
+  "presets": [                   // P1..P3: frequency MHz, voltage V (example values — all
+                                 //   three start at the default frequency/voltage)
+    { "frequency": 400, "voltage": 12.8 },
+    { "frequency": 500, "voltage": 13.2 },
+    { "frequency": 575, "voltage": 13.6 }
+  ]
+}
+```
+The same object is `tnaSwitch` in `GET /api/system/info`.
+
+```bash
+curl -X POST http://<miner-ip>/api/switch \
+  -H "Content-Type: application/json" \
+  -d '{"enabled": true, "presets": [{"frequency":400,"voltage":12.8},
+                                    {"frequency":500,"voltage":13.2},
+                                    {"frequency":575,"voltage":13.6}]}'
+```
+Both keys optional. Preset frequency is clamped to 50 MHz … the model maximum, voltage to the
+fitted PSU's range; the config is saved. Enabling is refused when no switch is plugged in:
+`{"ok":false,"err":"TNA Switch not detected at 0x20 — connect it first"}`.
+
+**Who wins:**
+- **The switch wins over the UI/API.** While `enabled`, Power ON/OFF, power-cycle and per-board
+  frequency return `"Locked by TNA Switch …"`, and PATCH `frequency` / `coreVoltage` are ignored.
+  OFF = rail off; P1–P3 = rail on at that preset.
+- **Safety wins over the switch.** The thermal ladder and Danger rail-kill act as always.
+- **Switch lost:** if the module stops answering for 30 s while enabled, the rail goes off and
+  `fault` latches (`powerError` says so). It stays off until you disable the switch
+  (`{"enabled": false}`), which clears the fault and gives control back to the UI/API.
 ---
 
 ## 4. cgminer-compatible endpoint
@@ -815,8 +910,11 @@ curl -s -X POST http://MINER/api/power/on                              # bring i
   (and `wPerTh`) is derived from the profile.
 - **Hashrate is GH/s.** Divide by 1000 for TH/s. Use `hashRate_10m` for a stable figure.
 - **Hybrid rigs:** top-level identity reads `"Hybrid"`; use `boards[].asicModel`.
-- **Per-chip temps:** `boards[].chipTemps` is `0` for families without a per-chip sensor (e.g.
-  BM1366); board temps `temp1` / `temp2` are always real.
+- **Per-chip temps:** only BM1368 (S21 / T21) has them (`chipTempsSupported: true`); everywhere
+  else `boards[].chipTemps` is `0`. Board temps `temp1` / `temp2` are always real.
+- **Per-chip counts by family:** never compare raw nonce counts between chip families — use
+  `chipHashrateGhs`.
+- **TNA Switch:** when `tnaSwitch.enabled`, power and frequency/voltage writes are locked (§3.14).
 - **Pools array is 0-indexed; the UI shows 1-based.**
 - **Stratum V2 pools** need `protocol:"v2"` + `sv2Key`; SV2 accepts arrive in batches.
 - **Writes are fire-and-forget** → always re-GET to confirm.
